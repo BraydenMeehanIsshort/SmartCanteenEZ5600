@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Smart Canteen - Multi-step Order</title>
+<style>
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: #f0f4f8;
+    margin: 0; padding: 0;
+  }
+  main {
+    max-width: 480px;
+    margin: 3rem auto 4rem;
+    background: white;
+    padding: 2rem 2.5rem;
+    border-radius: 10px;
+    box-shadow: 0 6px 15px rgba(0,0,0,0.1);
+  }
+  h1 {
+    color: #00796b;
+    text-align: center;
+    margin-bottom: 1.5rem;
+  }
+  label {
+    display: block;
+    margin: 12px 0 6px;
+    font-weight: 600;
+  }
+  select, input[type=text], input[type=number] {
+    width: 100%;
+    padding: 10px;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+    font-size: 16px;
+  }
+  button {
+    margin-top: 1.8rem;
+    background: #00796b;
+    color: white;
+    border: none;
+    padding: 12px 0;
+    width: 100%;
+    font-size: 18px;
+    font-weight: 700;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  button:hover {
+    background: #004d40;
+  }
+  .hidden {
+    display: none;
+  }
+  .user-info-display {
+    background: #e0f2f1;
+    padding: 12px;
+    border-radius: 8px;
+    font-weight: 600;
+    margin-bottom: 1.5rem;
+    text-align: center;
+  }
+  #orderMsg {
+    margin-top: 1rem;
+    font-weight: 600;
+    color: green;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Smart Canteen Order</h1>
+
+  <!-- Step 1: User Info -->
+  <section id="step1">
+    <form id="userInfoForm">
+      <label for="house">House</label>
+      <select id="house" required>
+        <option value="">-- Select your house --</option>
+        <option value="kaiwhata">Kaiwhata</option>
+        <option value="miller">Miller</option>
+        <option value="hetly">Hetly</option>
+        <option value="tareha">Tareha</option>
+      </select>
+
+      <label for="formClass">Form Class</label>
+      <select id="formClass" required>
+        <option value="">-- Select form class --</option>
+        <option value="a1">A1</option>
+        <option value="a2">A2</option>
+        <option value="a3">A3</option>
+        <option value="b1">B1</option>
+        <option value="b2">B2</option>
+        <option value="b3">B3</option>
+        <option value="c1">C1</option>
+        <option value="c2">C2</option>
+        <option value="c3">C3</option>
+      </select>
+
+      <label for="name">Full Name</label>
+      <input type="text" id="name" placeholder="Your full name" required />
+
+      <label for="yearGroup">Year Group</label>
+      <select id="yearGroup" required>
+        <option value="">-- Select year group --</option>
+        <option value="9">9</option>
+        <option value="10">10</option>
+        <option value="11">11</option>
+        <option value="12">12</option>
+        <option value="13">13</option>
+      </select>
+
+      <button type="submit">Continue to Order</button>
+    </form>
+  </section>
+
+  <!-- Step 2: Order -->
+  <section id="step2" class="hidden">
+    <div class="user-info-display" id="userInfoDisplay"></div>
+    <form id="orderForm">
+      <label for="item">Select Item</label>
+      <select id="item" required>
+        <option value="">-- Choose an item --</option>
+        <option value="Drinks">Drinks - $2</option>
+        <option value="Butter Chicken">Butter Chicken - $8</option>
+        <option value="Rice">Rice - $3</option>
+      </select>
+
+      <label for="quantity">Quantity</label>
+      <input type="number" id="quantity" min="1" value="1" required />
+
+      <button type="submit">Place Order</button>
+    </form>
+    <p id="orderMsg"></p>
+  </section>
+</main>
+
+<script>
+  const step1 = document.getElementById('step1');
+  const step2 = document.getElementById('step2');
+  const userInfoForm = document.getElementById('userInfoForm');
+  const orderForm = document.getElementById('orderForm');
+  const userInfoDisplay = document.getElementById('userInfoDisplay');
+  const orderMsg = document.getElementById('orderMsg');
+
+  let userInfo = null;
+
+  userInfoForm.addEventListener('submit', e => {
+    e.preventDefault();
+
+    const house = document.getElementById('house').value;
+    const formClass = document.getElementById('formClass').value;
+    const name = document.getElementById('name').value.trim();
+    const yearGroup = document.getElementById('yearGroup').value;
+
+    if (!house || !formClass || !name || !yearGroup) {
+      alert("Please fill in all fields");
+      return;
+    }
+
+    userInfo = { house, formClass, name, yearGroup };
+    localStorage.setItem('smartCanteenUserInfo', JSON.stringify(userInfo));
+
+    // Show step 2 and hide step 1
+    step1.classList.add('hidden');
+    step2.classList.remove('hidden');
+
+    userInfoDisplay.textContent = 
+      `House: ${capitalize(house)}, Form: ${formClass.toUpperCase()}, Name: ${name}, Year: ${yearGroup}`;
+  });
+
+  orderForm.addEventListener('submit', e => {
+    e.preventDefault();
+
+    if (!userInfo) {
+      alert("Please complete your details first.");
+      return;
+    }
+
+    const item = document.getElementById('item').value;
+    const quantity = parseInt(document.getElementById('quantity').value);
+
+    if (!item || quantity < 1) {
+      alert("Please select valid item and quantity.");
+      return;
+    }
+
+    let orders = JSON.parse(localStorage.getItem('smartCanteenOrders') || '[]');
+
+    orders.push({
+      ...userInfo,
+      item,
+      quantity,
+      time: new Date().toLocaleString()
+    });
+
+    localStorage.setItem('smartCanteenOrders', JSON.stringify(orders));
+
+    orderMsg.textContent = `✅ Order placed: ${quantity} x ${item}`;
+
+    orderForm.reset();
+  });
+
+  function capitalize(str) {
+    return str.charAt(0).toUpperCase() + str.slice(1);
+  }
+
+  // On page load, check if user info is saved and if so, go directly to step 2:
+  window.addEventListener('load', () => {
+    const savedUser = localStorage.getItem('smartCanteenUserInfo');
+    if (savedUser) {
+      userInfo = JSON.parse(savedUser);
+      step1.classList.add('hidden');
+      step2.classList.remove('hidden');
+      userInfoDisplay.textContent = 
+        `House: ${capitalize(userInfo.house)}, Form: ${userInfo.formClass.toUpperCase()}, Name: ${userInfo.name}, Year: ${userInfo.yearGroup}`;
+    }
+  });
+</script>
+</body>
+</html>
